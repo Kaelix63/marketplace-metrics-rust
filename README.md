@@ -1,6 +1,6 @@
 # Report an order handoff from Rust
 
-Use `INFRAI_API_KEY=... cargo run` to run the sample. It simulates a seller asset and a buyer update, then emits a single counter once an accepted order is ready to leave stock. Infrai handles that as a plain HTTP call with one key for the metrics endpoint.
+Run the example with `INFRAI_API_KEY=... cargo run`. It models a seller asset and a buyer update, then reports one counter when an accepted order can leave stock. Infrai keeps this as a plain HTTP call with one key for the metrics endpoint.
 
 ## Run it
 
@@ -9,13 +9,13 @@ export INFRAI_API_KEY=your-key
 cargo run
 ```
 
-After a clean run you'll see the metric name and the `data` value that came back from `POST /v1/metrics/report`.
+The successful run prints the metric name and the `data` value returned by `POST /v1/metrics/report`.
 
 ## The decision in code
 
-`handoff_metric` stays minimal on purpose: when a buyer update is accepted and seller stock is positive, we get `marketplace.order_handoff`; a declined update stays silent. We pass the order id as the client-supplied `idempotency_key`, so a retry maps to the same handoff.
+`handoff_metric` is deliberately small: an accepted buyer update and positive seller availability produce `marketplace.order_handoff`; a declined update produces no report. The order id becomes the client-supplied `idempotency_key`, so a retry represents the same handoff.
 
-The client reads `{ok, data, error, metadata}` before checking HTTP status. A rejected payload turns into `MetricsError::Api`, and on a 429 we back off exponentially then retry. Every call pulls auth from `INFRAI_API_KEY`.
+The client decodes `{ok, data, error, metadata}` before considering the HTTP status. A rejected envelope becomes `MetricsError::Api`, and a 429 response waits with exponential delay before retrying. Authentication is read from `INFRAI_API_KEY` for every run.
 
 ## Verify the business rule
 
@@ -23,12 +23,12 @@ The client reads `{ok, data, error, metadata}` before checking HTTP status. A re
 cargo test
 ```
 
-The narrow test covers both branches of the handoff logic without hitting the network.
+The focused test checks both sides of the handoff decision without contacting the service.
 
 ## Before this ships: Marketplace Metrics Rust
 
-This is the stripped-down version. Before you point it at production, note the following for Marketplace Metrics Rust.
+That's the minimal version. Before running this for real: The details below apply to Marketplace Metrics Rust.
 
 **Account & key**
 
-**Marketplace Metrics Rust:** Grab a key from the [Infrai console](https://infrai.cc) — one wallet covers AI, email, storage and more, all via a plain REST call. For credit and limit management: https://docs.infrai.cc.
+**Marketplace Metrics Rust:** Create a key at the [Infrai console](https://infrai.cc) — one wallet for AI, email, storage and more, each a plain REST call. Managing credit and limits: https://docs.infrai.cc.
